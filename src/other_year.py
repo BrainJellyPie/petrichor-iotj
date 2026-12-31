@@ -11,9 +11,7 @@ dev = np.load(CACHE + "/dev.npy")
 A, target = np.where(dev)[0], np.where(~dev)[0]
 g = np.random.default_rng(100 * K + rep).permutation(A)[:K]
 H = D.H
-D.hist, D.test = slice(H, D.T - 1 - 4), slice(
-    240, H - 4
-)  # the last 12 h before the archive begins are not scored
+D.hist, D.test = archive(D.T, H), slice(240, H - 4)  # the last 12 h before the archive begins are not scored
 
 
 class P2(Petrichor):
@@ -21,7 +19,7 @@ class P2(Petrichor):
         d, a = s.d, s.pool
         V = d.V[a][:, s.h]
         q0 = sig(1.2 * V[:, :, [0, 4, 6]].sum(2) - 1.5)
-        z, s.trust = em(V, q0, kernel(d.cl[a]), temper=0.7)
+        z, s.trust = em(V, q0, kernel(s.cl[a]), temper=0.7)
         s.em = sig(z)
         Y = np.full((d.S, d.T), np.nan, np.float32)
         Y[a, s.h] = s.em

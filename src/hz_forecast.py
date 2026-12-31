@@ -6,7 +6,7 @@ hz, rep = int(sys.argv[1]), int(sys.argv[2])
 C = os.environ["ADAGE_CACHE"]
 os.environ["ADAGE_HZ"] = str(hz)
 import numpy as np, torch, pandas as pd
-from core import boost, score, logit
+from core import ARCHIVE, SCORED, boost, score, logit
 import baselines as bl, nets
 from petri import small
 from adages import XNAMES
@@ -41,7 +41,7 @@ for q in hours:
 A = np.stack(o, 2).astype(np.float32)
 del o
 d = y.shape[1]
-h, te = slice(240, d // 2 - hz // 3), slice(d // 2, d - 1 - hz // 3)
+h, te = ARCHIVE, SCORED
 fl = lambda a: a[ng][:, h].reshape(-1, a.shape[2])
 B = np.concatenate([A, ex], 2)[ng]
 RA = boost(B[:, h].reshape(-1, B.shape[2]), y[ng][:, h].reshape(-1), rep, **small(K))

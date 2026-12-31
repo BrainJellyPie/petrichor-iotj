@@ -1,5 +1,7 @@
-"""Check that the inputs of the warning do not use the future: the record of a test station is cut at a random hour, all inputs are computed again from the rest,
-and the inputs for this hour must not change."""
+"""Two checks of the inputs.  (1) The inputs of the warning do not use the future: the record of a test station is cut at a random hour, all inputs are computed again
+from the rest, and the inputs for this hour must not change.  (2) The training does not use readings from the time of the first warning or later: these readings are replaced,
+and the features, labels, and votes of the training steps, the climate indices, and the usual values must not change.
+"""
 
 from build import *
 from petri import Petrichor, BC, small
@@ -69,3 +71,41 @@ for i in r.choice(np.where(~np.load(CACHE + "/dev.npy"))[0], 40, replace=False):
                 )
         n += 1
 print("cuts checked", n, "largest change", {k: round(v, 6) for k, v in worst.items()})
+
+import build
+
+
+def replaced(i, lat, lon):
+    """Record of a station with other readings from 0 h UTC on January 1, 2023, on."""
+    g, o, q = base_load(i, lat, lon)
+    g, o, late = g.copy(), o.copy(), g.index >= pd.Timestamp("2023-01-01")
+    r = np.random.default_rng(1)
+    for c in g:
+        g.loc[late, c] = 0.5 * r.permutation(g.loc[late, c].values) + 3
+    o.loc[late, "wet"] = r.permutation(o.loc[late, "wet"].values)
+    return g, o, q
+
+
+def largest(u, v):
+    u, v = (np.nan_to_num(np.asarray(a, float), nan=-99) for a in (u, v))
+    return float(np.abs(u - v).max())
+
+
+worst, h = {}, D.hist
+for k in D.ids[::12]:
+    station = k, A.loc[k, "LAT"], A.loc[k, "LON"], A.loc[k, "elev"]
+    build.load = base_load
+    u = build.one(station)[2]
+    build.load = replaced
+    v = build.one(station)[2]
+    e = {c: largest(u[c][h], v[c][h]) for c in ("B", "X", "G", "V", "L", "y")}
+    e["channels"] = largest(u["F"][: 3 * h.stop], v["F"][: 3 * h.stop])
+    e["climate"] = largest(u["cl"], v["cl"])
+    e["usual values"] = max(
+        [largest(u["aux"]["sd"], v["aux"]["sd"])]
+        + [largest(u["aux"]["tab"][c], v["aux"]["tab"][c]) for c in v["aux"]["tab"]]
+    )
+    worst = {c: max(x, worst.get(c, 0.0)) for c, x in e.items()}
+build.load = base_load
+last = full[3 * (h.stop - 1)]
+print("last training label:", last, "stations", len(D.ids[::12]), "largest change", worst)

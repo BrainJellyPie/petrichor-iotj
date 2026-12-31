@@ -109,7 +109,9 @@ The first lines of each script explain its arguments. Random selections are numb
 
 - `config/station_ids.csv` assigns each station to the development or the test stations. `src/split.py` repeats the random division, compares it with this file, and gives a warning if they differ or if stations are missing. The groups in the file are used.
 - The K gauge stations of selection r (r = 0, 1, ...) are `numpy.random.default_rng(100 * K + r).permutation(development)[:K]`, and the three groups of the test stations are `numpy.random.default_rng(1000 + r).permutation(190) % 3`, both in the order of `config/station_ids.csv`. `tables/stations.py` writes these lists.
-- The training labels belong to the steps of 3 h from January 31 to December 31, 2022, 9 h UTC. The warnings are scored at intervals of 3 h from January 1, 2023, 0 h UTC.
+- The training labels belong to the steps of 3 h from January 31 to December 31, 2022, 3 h UTC. The labels at 6 and 9 h UTC on December 31 are left out for all methods because their detector would need readings from 0 h UTC on January 1, 2023, when the first warning is given, or later. `archive` in `src/core.py` applies this rule for each length of the window. The warnings are scored at intervals of 3 h from January 1, 2023, 0 h UTC.
+- The usual values of the readings, the climate indices, the scaling of the inputs of the local model, and the factor and shift of the logit are computed from 2022 only. The exceptions are `src/other_year.py`, where 2023 is the archive, and the regressions for the global model in `tables/forecast.py`, which use the rain records of the development stations from 2023.
+- The climate distance uses 16 indices. Without a cloud sensor (`basic`, `nosky`), the mean cloud cover is left out, and 15 indices remain.
 - The main comparison uses two selections for K = 1 and 10, three for K = 3 (two without a cloud sensor), and one for K = 0 and 94. The scores of each station are averaged over the selections and then over the 190 test stations. The confidence intervals use 4000 bootstrap samples of countries.
 
 ## Settings
@@ -122,7 +124,8 @@ The settings are written in the scripts and do not have to be passed as argument
 | Training steps of the neural networks | 40, 65, 112, and 300 for K = 1, 3, 10, and 94, but at least 100 for DANN | `src/baselines.py` |
 | Training steps of the forecast of the air | 400 | `src/baselines.py` |
 | Random selections of days for the length of the record | 4, and 1 for 320 days | `src/exchange.py` |
-| Trees that predict the label errors | 120 with all inputs of the warning | `src/plain.py` |
+| Trees that predict the label errors | 120, once with the 58 instrument features and once with all inputs of the warning | `src/plain.py` |
+| Mean effect of the simulated irrigation | From 10 to 13 h local time, for each fourth test station (48) and for all 190 test stations | `src/faults_training.py` |
 
 ## Results
 
@@ -132,7 +135,7 @@ The settings are written in the scripts and do not have to be passed as argument
 | `results/tables/` | CSV files that are named after the tables of the article, e.g., `table1_auroc.csv` and `tableS9_parts.csv` |
 | `results/figures/` | `fig_data.npz` and the figures as PDF files |
 
-The table scripts also print most of the numbers that are given only in the text. `src/cost.py`, `src/thresholds.py`, `src/steps.py`, `src/checks.py`, and the stage `effect` of `src/faults_training.py` print the size of the models, the effect of the settings, two further checks, and the cooling by the simulated irrigation. Bootstrap limits can differ from the article in the second decimal place because they depend on the random samples.
+The table scripts also print most of the numbers that are given only in the text. `src/cost.py`, `src/thresholds.py`, `src/steps.py`, and the stage `effect` of `src/faults_training.py` print the size of the models, the effect of the settings, and the cooling by the simulated irrigation. `src/causal_check.py` checks that the inputs of a warning do not depend on later readings and that the training does not depend on readings from the time of the first warning or later.
 
 ## Names in the code
 

@@ -156,7 +156,7 @@ class Seq:
         s.y = torch.tensor(nets.ahead(wet, 12))[:, None]
         s.n = len(ch)
         s.seed = seed
-        s.a, s.b = 720, 8748
+        s.a, s.b = 720, 3 * ARCHIVE.stop  # hours of the training labels
         s.c = 8760 - 240  # predictions start 10 days before the test year
 
     def train(s, make, g, steps=300, crop=1440, bs=12, lr=3e-3):
@@ -316,6 +316,22 @@ def forecaster(sq, A, src, steps=400):
     return net, mu, sd
 
 
+def forecast_air(sq, A, src, target, name):
+    """Forecasts of the air at the target stations from ten days before the test year on.  They do not depend on the gauge stations and are stored for the other values of K."""
+    f = f"{CACHE}/res/{name}.npy"
+    if not os.path.exists(f):
+        net, mu, sd = forecaster(sq, A, src)
+        with torch.no_grad():
+            z = [
+                net(sq.F[target[i : i + 16]][:, :, sq.c :])[:, :, ::3].transpose(1, 2).numpy()
+                for i in range(0, len(target), 16)
+            ]
+        t = f"{f[:-4]}_{os.getpid()}.npy"
+        np.save(t, (np.concatenate(z) * sd + mu).astype(np.float32))
+        os.replace(t, f)
+    return np.load(f)
+
+
 # ---------------------------------------------------------------- all methods for one selection of the gauge stations
 def steps_for(k):
     return int(np.clip(40 * k**0.45, 40, 300))  # training length chosen on the development stations
@@ -419,19 +435,8 @@ def all_baselines(d, p, g, target, F, wet, H, seed=0, sky=True, pred_air=None, l
     out["_detect in true air"] = np.stack(
         [logit(RA.predict(np.concatenate([A[i], ex[i]], 1))) for i in target]
     )
-    net, mu, sd = forecaster(sq, A, target)
-    with torch.no_grad():
-        Ah = (
-            np.concatenate(
-                [
-                    net(sq.F[target[i : i + 16]][:, :, sq.c :])[:, :, ::3].transpose(1, 2).numpy()
-                    for i in range(0, len(target), 16)
-                ]
-            )
-            * sd
-            + mu
-        )
-        Ah = np.concatenate([np.full((len(Ah), sq.c // 3, Ah.shape[2]), np.nan, np.float32), Ah], 1)
+    Ah = forecast_air(sq, A, target, target, f"air_{'sky' if sky else 'basic'}_r{seed}")
+    Ah = np.concatenate([np.full((len(Ah), sq.c // 3, Ah.shape[2]), np.nan, np.float32), Ah], 1)
     out["Forecast + detect"] = np.stack(
         [
             logit(RA.predict(np.concatenate([Ah[j], ex[i]], 1).astype(np.float32)))

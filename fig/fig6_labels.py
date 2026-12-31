@@ -52,8 +52,8 @@ ax.legend(
 )
 C = D["f7_change2"].astype(float)
 n = len(C)
-W1, W2, X0 = 0.040, 0.104, 0.533
-c0, c1 = (-9.4, -5.5), (-1.08, 0.30)
+W1, W2, X0 = 0.054, 0.102, 0.533
+c0, c1 = (-9.0, -5.0), (-1.25, 0.30)
 for k, (x0, w, lim) in enumerate(((X0, W1, c0), (X0 + W1 + 0.010, W2, c1))):
     ax = fig.add_axes([x0, Y0, w, HH])
     ax.set_xlim(*lim)
@@ -79,8 +79,8 @@ for k, (x0, w, lim) in enumerate(((X0, W1, c0), (X0 + W1 + 0.010, W2, c1))):
     s_ = 0.013
     if k == 0:
         ax.set_yticks(range(n), [str(z) for z in D["f7_parts2"]])
-        ax.set_xticks([-7], ["−7"])
-        head(ax, "b", "One part removed", x=-3.85)
+        ax.set_xticks([-8, -6], ["−8", "−6"])
+        head(ax, "b", "One part removed", x=-2.85)
         ax.plot([1 - 0.06, 1 + 0.06], [-0.03, 0.03], **kw)
     else:
         ax.set_yticks([])

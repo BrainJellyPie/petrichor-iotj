@@ -106,11 +106,12 @@ def figure_6():
         "Agreement of the indicators, K=3": "Indicator agreement",
         "Recent rain": "Recent rain",
     }
+    t = t.loc[list(names), ["Change", "Lower", "Upper"]].astype(float).sort_values("Change")
     D.update(
         f5_days=e["N"],
         f5_alone=100 * e["M"],
-        f7_parts2=np.array(list(names.values())),
-        f7_change2=t.loc[list(names), ["Change", "Lower", "Upper"]].values.astype(float),
+        f7_parts2=np.array([names[n] for n in t.index]),
+        f7_change2=t.values,
     )
     s, runs = load("labelsource_sky_K3"), load("sky_full_K3")
     w = lambda n: 100 * np.mean([d["out"][n]["warning"][:, 0] for d in s.values()], 0)
@@ -289,7 +290,7 @@ def supplementary_figures():
     a, b = scale_and_shift()
     signs = ["bright_dark", "smoke", "salt", "doors", "ropes", "glass_low", "south", "evening_red"]
     ix, n, first = [KEYS.index(k) for k in signs], 128, YEAR23.start
-    argue, warning, rain, label = [], [], [], []
+    argue, warning, rain, label, day = [], [], [], [], []
     for name in ("063750-99999", "429710-99999"):  # Volkel and Bhubaneswar
         j = int(np.where(IDS[TEST] == name)[0][0])
         i, y = TEST[j], Y[TEST[j], first : first + p.shape[1]]
@@ -305,12 +306,15 @@ def supplementary_figures():
         warning.append(sig(a * p[j][s0 : s0 + n] + b))
         rain.append(np.array(wet[i, 3 * (first + s0) : 3 * (first + s0 + n)]))
         label.append(Y[i, first + s0 : first + s0 + n])
-        print(name, pd.Timestamp("2022-01-01") + pd.Timedelta(hours=3 * (first + s0)))
+        start = pd.Timestamp("2022-01-01") + pd.Timedelta(hours=3 * (first + s0))
+        day.append(f"{start.day} {start:%B %Y}")
+        print(name, start)
     D.update(
         f8_argue=np.stack(argue),
         f8_warning=np.stack(warning),
         f8_wet=np.stack(rain),
         f8_rain12=np.stack(label),
+        f8_day=np.array(day),
         f8_labels=np.array([quote(LABEL[k]) for k in signs]),
     )
 

@@ -1,4 +1,4 @@
-"""LightGBM with the 16 climate indices of the station as further inputs.  Arguments: K selection sky|basic"""
+"""LightGBM with the climate indices of the station as further inputs (16 with all instruments).  Arguments: K selection sky|basic"""
 
 import sys, time
 from petri import *
@@ -11,9 +11,9 @@ X = np.load(CACHE + "/X.npy", mmap_mode="r")
 dev = np.load(CACHE + "/dev.npy")
 A, target = np.where(dev)[0], np.where(~dev)[0]
 g = np.random.default_rng(100 * K + rep).permutation(A)[:K]
-h, te = slice(240, 2916), slice(2920, 5835)
+h, te = ARCHIVE, SCORED
 xi = np.arange(len(XFN)) if kit == "sky" else NOSKY_X
-C = cl
+C = indices(cl, kit == "sky")
 Xg = np.array(X[g][:, h])[:, :, xi]
 y = Y[g][:, h].reshape(-1)
 o = {}

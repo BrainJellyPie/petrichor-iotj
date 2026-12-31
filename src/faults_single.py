@@ -20,7 +20,8 @@ IX = pd.date_range("2022-01-01", "2023-12-31 23:00", freq="h")
 y23 = np.asarray(IX.year == 2023)
 m = pickle.load(open(f"{CACHE}/res/{kit}_full_K3_r0_model.pkl", "rb"))
 target = m["kept"]["target"]
-h, te = slice(240, 2916), slice(2920, 5835)
+h, te = ARCHIVE, SCORED
+CL = indices(cl, sky)  # indices of the climate distance
 g3 = m["g"]
 p = object.__new__(Petrichor)
 xi = np.arange(len(XFN)) if sky else NOSKY_X
@@ -119,7 +120,7 @@ def one(j):
                 m["kept"]["model"][f].predict(np.concatenate([XF[:, xi], G[:, gi], M], 1), num_threads=1)
             )
             FF = p.basis_of(b, XF, G, M)
-            m0, lam = p.start(m["kept"]["pas"][f], cl[i])
+            m0, lam = p.start(m["kept"]["pas"][f], CL[i])
             lab = p.date(B[h])
             zb = logit(z0.predict(XF[:, xi], num_threads=1))
             R = np.c_[zb, FF[:, 1 : 1 + nb]]

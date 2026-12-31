@@ -49,8 +49,6 @@ studies() { # traces and signs, transfer, sayings, length of the record, other y
   for r in 0 1 2; do run src/calib.py 3 $r; done
   run src/thresholds.py
   run src/steps.py 3 0
-  run src/checks.py twolabels 3 0
-  for a in "1 0" "1 1" "3 0" "3 1"; do run src/checks.py nocloudindex $a; done
   run src/cost.py
 }
 products() { # past rain from a reanalysis and a satellite product as labels

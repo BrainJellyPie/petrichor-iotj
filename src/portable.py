@@ -46,8 +46,11 @@ for q, s in enumerate(src):
     for j, i in enumerate(tg):
         P[0, q, j], P[1, q, j] = S_(mr, D.B, i, te), S_(mf, X, i, te)
 print("one to one", np.nanmean(P, (1, 2)).round(3), round(time.time() - t0))
-mu, sd = cl.mean(0), cl.std(0)
-cd = np.sqrt((((cl[src][:, None] - cl[tg][None]) / sd) ** 2).mean(2))
+index = indices(
+    cl, not nosky
+)  # without a cloud sensor, the climate distance does not use the mean cloud cover
+mu, sd = index.mean(0), index.std(0)
+cd = np.sqrt((((index[src][:, None] - index[tg][None]) / sd) ** 2).mean(2))
 np.savez(
     CACHE + f"/res/portable{'_nosky' if nosky else ''}.npz",
     Z=Z,

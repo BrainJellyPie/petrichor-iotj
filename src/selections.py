@@ -17,26 +17,9 @@ Hs = np.load(CACHE + "/hourly_state.npy")
 A_ = bl.air(Hs)
 del Hs
 ex = D.X[:, :, [XNAMES.index(k) for k in ("T", "sinh", "cosh", "season")]]
-f = CACHE + "/res/airfc_sel.npy"
-if not os.path.exists(f):
-    F, wet = np.load(CACHE + "/channels.npy"), np.load(CACHE + "/wet_hourly.npy")
-    sq = bl.Seq(D, F, wet, True, 0)
-    net, mu, sd = bl.forecaster(sq, A_, target)
-    with torch.no_grad():
-        Ah = (
-            np.concatenate(
-                [
-                    net(sq.F[target[i : i + 16]][:, :, sq.c :])[:, :, ::3].transpose(1, 2).numpy()
-                    for i in range(0, len(target), 16)
-                ]
-            )
-            * sd
-            + mu
-        )
-    np.save(f + f".{K}.npy", Ah.astype(np.float32))
-    os.replace(f + f".{K}.npy", f)
-    del F, wet, sq
-Ah = np.load(f)
+F, wet = np.load(CACHE + "/channels.npy"), np.load(CACHE + "/wet_hourly.npy")
+Ah = bl.forecast_air(bl.Seq(D, F, wet, True, 0), A_, target, target, "air_sky_r0")
+del F, wet
 s0 = (8760 - 240) // 3
 print("ready", round(time.time() - t0), flush=True)
 for rep in range(a_, b_ + 1):

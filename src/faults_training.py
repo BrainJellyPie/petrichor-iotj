@@ -22,7 +22,8 @@ Hs = np.load(CACHE + "/hourly_state.npy", mmap_mode="r")
 aux = pd.read_pickle(CACHE + "/aux.pkl")
 IX = pd.date_range("2022-01-01", "2023-12-31 23:00", freq="h")
 y23 = np.asarray(IX.year == 2023)
-h, te, NH = slice(240, 2916), slice(2920, 5835), 2920
+h, te, NH = ARCHIVE, SCORED, 2920
+CL = indices(cl, sky)  # indices of the climate distance
 A = np.where(np.load(CACHE + "/dev.npy"))[0]
 WET = np.load(CACHE + "/wet_hourly.npy", mmap_mode="r")
 xi = np.arange(len(XFN)) if sky else NOSKY_X
@@ -304,7 +305,7 @@ def one(j):
                     m["kept"]["model"][f].predict(np.concatenate([XF[:, xi], G[:, gi], M], 1), num_threads=1)
                 )
                 FF = p.basis_of(b, XF, G, M)
-                m0, lam = p.start(m["kept"]["pas"][f], cl[i])
+                m0, lam = p.start(m["kept"]["pas"][f], CL[i])
                 lab = p.date(B[h])
                 P = {"LightGBM": logit(m["z0"].predict(XF[:, xi], num_threads=1)), "first day": FF @ m0}
                 for nm, t in (("full", lab), ("local rain record", y[h])):

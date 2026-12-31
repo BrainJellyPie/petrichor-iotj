@@ -27,9 +27,11 @@ class Petrichor:
         s.xi = np.arange(len(XFN)) if sky else NOSKY_X
         s.gi = np.arange(d.J) if sky else NOSKY_G
         X = d.X[:, :, s.xi[s.xi < 26]]
-        s.mu, s.sd = np.nanmean(X, (0, 1)), np.nanstd(X, (0, 1)) + 1e-6
+        a = X[:, d.hist]  # the scaling is learned from the archive only
+        s.mu, s.sd = np.nanmean(a, (0, 1)), np.nanstd(a, (0, 1)) + 1e-6
         s.Z = np.nan_to_num(np.clip((X - s.mu) / s.sd, -5, 5)).astype(np.float32)
         s.h, s.te = d.hist, d.test
+        s.cl = indices(d.cl, sky)
 
     def flat(s, A, ix, sl=None, step=1):
         a = A[ix][:, sl or s.h][:, ::step]
@@ -52,7 +54,7 @@ class Petrichor:
         V = d.V[a][:, s.h] if s.sky else d.V[a][:, s.h][:, :, ~WSKY]
         i3 = [0, 4, 6] if s.sky else [1, 3]
         q0 = sig(1.2 * V[:, :, i3].sum(2) - 1.5)
-        z, s.trust = em(V, q0, kernel(d.cl[a]), temper=0.7)
+        z, s.trust = em(V, q0, kernel(s.cl[a]), temper=0.7)
         s.em = sig(z)
         Y = np.full((d.S, d.T), np.nan, np.float32)
         Y[a, s.h] = s.em
@@ -157,7 +159,7 @@ class Petrichor:
                 idx.append(i)
         dv = np.array(w)
         dv[:, 0] -= 1
-        cl = s.d.cl[idx]
+        cl = s.cl[idx]
         res = dv - kernel(cl, bw=bw) @ dv
         s.dv, s.didx = dv, np.array(idx)
         s.bw = bw
@@ -206,7 +208,7 @@ class Petrichor:
                 F = s.basis(i, bi)
                 k = F.shape[1] - 1
                 flat0, lam0 = np.r_[1.0, np.zeros(k)], np.r_[5.0, np.full(k, 30.0)]
-                m0, lam = s.start(pas, s.d.cl[i]) if pas else (flat0, lam0)
+                m0, lam = s.start(pas, s.cl[i]) if pas else (flat0, lam0)
                 w = s.update(F[s.h], lab[i, s.h], m0, lam)
                 O["shared"][j] = bi
                 O["first day"][j] = F @ m0

@@ -354,13 +354,14 @@ def one(a):
         L1, X1, H = compile_votes(g, lat, lon)
         L2, X2, H2 = compile_votes(g, lat, lon, nm)
         y23 = g.index.year == 2023
+        whole = np.arange(len(g)) < (~y23).sum() - HZ  # hours of 2022 whose window ends in 2022
         sel = lambda u, v: np.where(y23[:, None], v, u)
         mon = g.index.month.values
         C1, V1, sd, rng = indicators(H, mon)
         tab = hourly_normals(g, H, 2022)
         hr = np.round(H["lh"]).astype(int) % 24
         t = (
-            pd.DataFrame(dict(m=mon[~y23], h=hr[~y23], r=rng[~y23]))
+            pd.DataFrame(dict(m=mon[whole], h=hr[whole], r=rng[whole]))
             .pivot_table(index="m", columns="h", values="r", aggfunc="mean")
             .reindex(index=range(1, 13), columns=range(24))
         )
@@ -370,7 +371,7 @@ def one(a):
         sd = (
             np.nanstd(versus_hour(H["dep"], hr, mon)[~y23]),
             np.nanstd(versus_hour(H["T"], hr, mon)[~y23]),
-            np.nanstd(versus_hour(rng, hr, mon)[~y23]),
+            np.nanstd(versus_hour(rng, hr, mon)[whole]),
         )
         C1, V1, _, _ = indicators(H, mon, None, sd)
         C2, V2, _, _ = indicators(H, mon, tab, sd)

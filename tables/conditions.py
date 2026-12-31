@@ -44,10 +44,11 @@ def climatology(source, stations):
         + 0.25 * (np.roll(m, 1, 1) + np.roll(m, -1, 1))
     )
     for i in stations:
-        a, s, n = source[i, :2916], np.zeros((12, 8)), np.zeros((12, 8))
+        e = YEAR22.stop
+        a, s, n = source[i, :e], np.zeros((12, 8)), np.zeros((12, 8))
         f = np.isfinite(a)
-        np.add.at(s, (month[:2916][f] - 1, clock[i, :2916][f]), a[f])
-        np.add.at(n, (month[:2916][f] - 1, clock[i, :2916][f]), 1)
+        np.add.at(s, (month[:e][f] - 1, clock[i, :e][f]), a[f])
+        np.add.at(n, (month[:e][f] - 1, clock[i, :e][f]), 1)
         out.append(((smooth(s) + 4 * np.nanmean(a)) / (smooth(n) + 4))[month[YEAR23] - 1, clock[i, YEAR23]])
     return np.stack(out)
 
@@ -126,8 +127,8 @@ def conditions():
     )
 
 
-def scale(key, year=YEAR23):
-    """Factor and shift of the logit from the development stations that are not gauge stations (mean of three selections)."""
+def scale(key, year=YEAR22):
+    """Factor and shift of the logit from the rain records of 2022 at the development stations that are not gauge stations (mean of three selections)."""
     w = []
     for r in range(3):
         c = np.load(f"{RES}/calib_K3_r{r}.npz")
@@ -157,10 +158,10 @@ def calibration():
     a, b = np.round(scale("z"), 2)
     c, d = np.round(scale("lgbm"), 3)
     print(f"logits: PETRICHOR {a} and {b}, LightGBM {c} and {d}")
-    a2, b2 = scale("z", YEAR22)
+    a2, b2 = scale("z", YEAR23)
     error = lambda s, t: ((sig(s * Z[OURS] + t) - y)[known] ** 2).mean()
     print(
-        f"with the rain records of 2022: PETRICHOR {a2:.2f} and {b2:.2f},",
+        f"with the rain records of 2023: PETRICHOR {a2:.2f} and {b2:.2f},",
         f"change of the Brier score {error(a2, b2) - error(a, b):.4f}",
     )
     p = {OURS: sig(a * Z[OURS] + b), "LightGBM": sig(c * Z["LightGBM"] + d), LOCAL: sig(Z[LOCAL])}

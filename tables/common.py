@@ -8,7 +8,7 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 warnings.filterwarnings("ignore")
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ROOT, "src"))
-from core import blr, logit, score, sig
+from core import ARCHIVE, SCORED, blr, logit, score, sig
 
 WORK = os.environ["ADAGE_CACHE"]
 RES = WORK + "/res"
@@ -19,9 +19,7 @@ V = np.load(WORK + "/views.npz", allow_pickle=True)
 DEV = np.load(WORK + "/dev.npy")
 DEVELOPMENT, TEST = np.where(DEV)[0], np.where(~DEV)[0]
 Y, CLIMATE, IDS = V["y"], V["cl"], V["ids"].astype(str)
-YEAR22, YEAR23 = slice(240, 2916), slice(
-    2920, 5835
-)  # steps of 3 h: training labels of 2022 and scored warnings of 2023
+YEAR22, YEAR23 = ARCHIVE, SCORED  # steps of 3 h: training labels of 2022 and scored warnings of 2023
 START = np.datetime64("2022-01-01T00", "h").astype(int)
 
 cold = CLIMATE[:, 3] - CLIMATE[:, 4] / 2

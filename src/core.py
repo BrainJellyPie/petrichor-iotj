@@ -5,6 +5,25 @@ from sklearn.metrics import roc_auc_score, average_precision_score
 
 warnings.filterwarnings("ignore")
 CACHE = os.environ.get("ADAGE_CACHE", "")
+HZ = int(os.environ.get("ADAGE_HZ", 12))
+CLOUD = 13  # climate index that needs a cloud sensor: the mean cloud cover
+
+
+def archive(end, start=240):
+    """Steps of 3 h whose labels are used for training if the first warning is given at step `end`.  The first 30 days start the running statistics.
+    A label is left out if its detector needs a reading that is taken at the time of the first warning or later (18 h after the label for windows of 12 h).
+    """
+    return slice(start, (3 * end - 1 - round(18 * HZ / 12)) // 3 + 1)
+
+
+ARCHIVE, SCORED = archive(2920), slice(2920, 5839 - HZ // 3)  # labels of 2022 and warnings of 2023
+
+
+def indices(cl, sky=True):
+    """Climate indices of the climate distance.  A station without a cloud sensor does not know its mean cloud cover."""
+    return cl if sky else np.delete(cl, CLOUD, -1)
+
+
 sig = lambda z: 1 / (1 + np.exp(-np.clip(z, -30, 30)))
 logit = lambda p: np.log(np.clip(p, 1e-6, 1 - 1e-6) / np.clip(1 - p, 1e-6, 1))
 
@@ -17,10 +36,7 @@ class Data:
         [setattr(self, c, np.load(f"{path}/{c}.npy")) for c in "XGB"]
         self.S, self.T, self.J = self.L.shape
         self.H = self.T // 2
-        hz = int(os.environ.get("ADAGE_HZ", 12))
-        self.hist, self.test = slice(240, self.H - hz // 3), slice(
-            self.H, self.T - 1 - hz // 3
-        )  # 30 warm-up days dropped; 12 h guard before the year ends
+        self.hist, self.test = ARCHIVE, SCORED
 
     def sub(self, ix):
         d = object.__new__(Data)

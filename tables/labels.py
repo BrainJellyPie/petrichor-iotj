@@ -88,9 +88,12 @@ def label_errors():
         "distance by thirds",
         [gap[k].mean().round(1) for k in third],
     )
+    e = load("plain_K3")[0]
     print(
-        "explained by trees from all inputs of the warning (%)",
-        (100 * load("plain_K3")[0]["error"][:, 0].mean()).round(1),
+        "explained by trees (%): from the 58 instrument features",
+        (100 * e["error, instruments"][:, 0].mean()).round(1),
+        "and from all inputs of the warning",
+        (100 * e["error"][:, 0].mean()).round(1),
     )
     cover, base = (np.array(X[:, YEAR22, XNAMES.index(k)])[TEST] for k in ("cc", "ceil"))
     e = (q - Y)[TEST][:, YEAR22]

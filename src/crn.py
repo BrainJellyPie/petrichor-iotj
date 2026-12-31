@@ -18,6 +18,7 @@ from build import (
 
 IX = pd.date_range("2022-01-01", "2023-12-31 23:00", freq="h")
 y23 = np.asarray(IX.year == 2023)
+whole = np.arange(len(IX)) < (~y23).sum() - 12  # hours of 2022 whose window of 12 h ends in 2022
 
 
 def table(path_a, path_b):
@@ -91,14 +92,16 @@ def views(T, rh, lat, lon, full=None):
     tab = hourly_normals(g, H, 2022)
     hr = np.round(H["lh"]).astype(int) % 24
     t = (
-        pd.DataFrame(dict(m=mon[~y23], h=hr[~y23], r=rng[~y23]))
+        pd.DataFrame(dict(m=mon[whole], h=hr[whole], r=rng[whole]))
         .pivot_table(index="m", columns="h", values="r", aggfunc="mean")
         .reindex(index=range(1, 13), columns=range(24))
     )
     tab["rng"] = (
         t.interpolate(axis=1, limit_direction="both").interpolate(axis=0, limit_direction="both").values
     )
-    sd = tuple(np.nanstd(versus_hour(a, hr, mon)[~y23]) for a in (H["dep"], H["T"], rng))
+    sd = tuple(
+        np.nanstd(versus_hour(a, hr, mon)[w]) for a, w in ((H["dep"], ~y23), (H["T"], ~y23), (rng, whole))
+    )
     C1, V1, _, _ = indicators(H, mon, None, sd)
     C2, V2, _, _ = indicators(H, mon, tab, sd)
     F = sel(channels(g, H, X1), channels(g, H2, X2, tab))
@@ -260,7 +263,7 @@ class Combined:
         s.S, s.T = s.y.shape
         s.J = s.G.shape[2]
         s.H = s.T // 2
-        s.hist, s.test = slice(240, s.H - 4), slice(s.H, s.T - 5)
+        s.hist, s.test = ARCHIVE, SCORED
 
 
 if __name__ == "__main__" and sys.argv[1] != "build":
@@ -286,7 +289,7 @@ if __name__ == "__main__" and sys.argv[1] != "build":
             V = d.V[a][:, s.h][:, :, m]
             i3 = [list(m).index(k) for k in (1, 2, 8)]
             q0 = sig(1.2 * V[:, :, i3].sum(2) - 1.0)
-            z, s.trust = em(V, q0, kernel(d.cl[a]), temper=0.7)
+            z, s.trust = em(V, q0, kernel(s.cl[a]), temper=0.7)
             s.em = sig(z)
             Y = np.full((d.S, d.T), np.nan, np.float32)
             Y[a, s.h] = s.em
@@ -345,18 +348,7 @@ if __name__ == "__main__" and sys.argv[1] != "build":
         ex = D.X[:, :, [XNAMES.index(k) for k in ("T", "sinh", "cosh", "season")]]
         fl = lambda a, ix: a[ix][:, h].reshape(-1, a.shape[2])
         RA = boost(np.concatenate([fl(A_, g), fl(ex, g)], 1), D.y[g][:, h].reshape(-1), rep, **small(K))
-        ne, mu, sd = bl.forecaster(sq, A_, np.r_[net, target])
-        with torch.no_grad():
-            Ah = (
-                np.concatenate(
-                    [
-                        ne(sq.F[target[i : i + 16]][:, :, sq.c :])[:, :, ::3].transpose(1, 2).numpy()
-                        for i in range(0, len(target), 16)
-                    ]
-                )
-                * sd
-                + mu
-            )
+        Ah = bl.forecast_air(sq, A_, np.r_[net, target], target, f"air_crn_r{rep}")
         P = np.full((len(target), D.T), np.nan)
         s0 = sq.c // 3
         for j, i in enumerate(target):

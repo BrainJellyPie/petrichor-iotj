@@ -8,9 +8,7 @@ fig = plt.figure(figsize=(WID, H))
 LB = [str(s) for s in D["f8_labels"]]
 n = len(LB)
 YT, HT, YB, HB = 0.482, 0.420, 0.172, 0.286
-for q, (title, day) in enumerate(
-    (("Volkel, Netherlands", "28 June 2023"), ("Bhubaneswar, India", "8 March 2023"))
-):
+for q, title in enumerate(("Volkel, Netherlands", "Bhubaneswar, India")):
     x0, w = 0.199 + 0.4075 * q, 0.392
     ax = fig.add_axes([x0, YT, w, HT])
     im = ax.imshow(
@@ -46,7 +44,7 @@ for q, (title, day) in enumerate(
     a.set_ylim(-0.17, 1)
     a.set_yticks([0, 0.5, 1], ["0", "0.5", "1"] if q == 0 else [""] * 3)
     a.set_xticks(range(0, 17, 2), [str(z) if z < 16 or q else "" for z in range(0, 17, 2)])
-    a.set_xlabel(f"Days from {day}", labelpad=1.0)
+    a.set_xlabel(f"Days from {D['f8_day'][q]}", labelpad=1.0)
     q or a.set_ylabel("Warning", labelpad=1)
     if q:
         a.get_xticklabels()[-1].set_ha("right")

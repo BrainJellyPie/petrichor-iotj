@@ -131,7 +131,8 @@ def climate_distance():
         for d in runs.values():
             dist = np.sqrt(((c[TEST][:, None] - c[d["g"]][None]) ** 2).mean(2)).min(1)
             third = np.asarray(pd.qcut(dist, 3, labels=False))
-            gain = lambda m: 100 * (d["R"]["full"][:, 0] - d["R"][m][:, 0])
+            other = lambda m: d["R"].get(m, runs[0]["R"][m])  # the rules are the same for all selections
+            gain = lambda m: 100 * (d["R"]["full"][:, 0] - other(m)[:, 0])
             rows.append(
                 [
                     [

@@ -1,4 +1,4 @@
-"""The central idea without the other parts, detectors with fewer readings, and the share of the label error that trees can predict from all inputs of the warning.  Arguments: K selection"""
+"""The central idea without the other parts, detectors with fewer readings, and the share of the label error that trees can predict from the instrument features alone and from all inputs of the warning.  Arguments: K selection"""
 
 import sys, time
 from petri import *
@@ -38,34 +38,39 @@ print(
 if rep == 0 and K == 3:
     p = Petrichor(D, seed=rep, pool=A, nj=nj).read(g, D.y, need=target)
     q = p.q
-    E = []
-    for i in target:  # how much of the label error can a tree model predict from the inputs of the warning?
-        e = q[i] - D.y[i]
-        X = p.XF[i]
-        a, b = D.hist, D.test
-        f = np.isfinite(e[a])
-        m = lgb.LGBMRegressor(
-            n_estimators=120,
-            learning_rate=0.04,
-            num_leaves=7,
-            min_child_samples=80,
-            subsample=0.8,
-            subsample_freq=1,
-            colsample_bytree=0.5,
-            verbose=-1,
-            n_jobs=nj,
-            random_state=0,
-        ).fit(X[a][f], e[a][f])
-        u = np.isfinite(e[b])
-        r = m.predict(X[b][u])
-        E.append((1 - ((e[b][u] - r) ** 2).sum() / (e[b][u] ** 2).sum(), r.std()))
-    R["error"] = np.array(E)
-    print(
-        "error explained by trees",
-        R["error"].mean(0).round(4),
-        np.percentile(R["error"][:, 0], [25, 50, 75]).round(4),
-        round(time.time() - t0),
-        flush=True,
-    )
+    a, b = D.hist, D.test
+    n = len(p.xi)  # the instrument features come first and are followed by the sayings and the recent rain
+    for name, columns in (("error", slice(None)), ("error, instruments", slice(0, n))):
+        E = []
+        # how much of the label error can a tree model predict from these inputs of the warning?
+        for i in target:
+            e = q[i] - D.y[i]
+            X = p.XF[i][:, columns]
+            f = np.isfinite(e[a])
+            m = lgb.LGBMRegressor(
+                n_estimators=120,
+                learning_rate=0.04,
+                num_leaves=7,
+                min_child_samples=80,
+                subsample=0.8,
+                subsample_freq=1,
+                colsample_bytree=0.5,
+                verbose=-1,
+                n_jobs=nj,
+                random_state=0,
+            ).fit(X[a][f], e[a][f])
+            u = np.isfinite(e[b])
+            r = m.predict(X[b][u])
+            E.append((1 - ((e[b][u] - r) ** 2).sum() / (e[b][u] ** 2).sum(), r.std()))
+        R[name] = np.array(E)
+        print(
+            name,
+            X.shape[1],
+            "inputs, explained by trees",
+            R[name].mean(0).round(4),
+            np.percentile(R[name][:, 0], [25, 50, 75]).round(4),
+            round(time.time() - t0),
+            flush=True,
+        )
 pd.to_pickle(R, f"{CACHE}/res/plain_K{K}_r{rep}.pkl")
 print("DONE")

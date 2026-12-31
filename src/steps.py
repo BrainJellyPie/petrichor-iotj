@@ -16,7 +16,7 @@ ix = np.r_[g0, tg0]
 g, tg = np.arange(K), np.arange(K, len(ix))
 F = np.load(CACHE + "/channels.npy", mmap_mode="r")[ix]
 wet = np.load(CACHE + "/wet_hourly.npy")[ix]
-te = slice(2920, 5835)
+te = SCORED
 y = y[ix]
 
 
@@ -27,7 +27,7 @@ class D0:
 d = D0()
 d.S, d.T = y.shape
 d.y = y
-d.hist, d.test = slice(240, 2916), te
+d.hist, d.test = ARCHIVE, te
 sq = bl.Seq(d, F, wet, True, rep)
 st = bl.steps_for(K)
 out = {}
